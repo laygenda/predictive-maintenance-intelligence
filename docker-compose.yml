@@ -1,0 +1,48 @@
+# Dua layanan: Airflow dan Streamlit. DuckDB berupa file lokal di volume ./database.
+# Image dibangun SEKALI (oleh layanan airflow) dan dipakai bersama oleh dashboard,
+# sehingga versi library (scikit-learn/joblib) identik untuk pelatihan dan prediksi.
+x-app: &app
+  user: "${AIRFLOW_UID:-50000}:0"
+  env_file: [.env]
+  environment:
+    PROJECT_ROOT: /opt/project
+    PYTHONPATH: /opt/project
+    # Docker Desktop (Windows) lambat saat start: longgarkan timeout dan kurangi worker webserver
+    AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "600"
+    AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: "600"
+    AIRFLOW__WEBSERVER__WORKERS: "1"
+  volumes:
+    - ./data:/opt/project/data
+    - ./database:/opt/project/database
+    - ./artifacts:/opt/project/artifacts
+    - ./reports:/opt/project/reports
+    - ./logs:/opt/airflow/logs
+    - ./dags:/opt/project/dags
+    - ./src:/opt/project/src
+    - ./sql:/opt/project/sql
+    - ./dashboard:/opt/project/dashboard
+
+services:
+  airflow:
+    <<: *app
+    build: .
+    image: pmi-app:latest
+    container_name: pmi-airflow
+    entrypoint: ["/bin/bash", "/opt/project/docker/start_airflow.sh"]
+    ports: ["8080:8080"]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 240s
+
+  dashboard:
+    <<: *app
+    image: pmi-app:latest
+    pull_policy: never
+    container_name: pmi-dashboard
+    entrypoint: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports: ["8501:8501"]
+    depends_on: [airflow]

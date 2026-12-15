@@ -1,0 +1,32 @@
+# secrets & lingkungan
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# output pipeline (dapat dibuat ulang dengan menjalankan pipeline)
+data/raw/*
+data/interim/*
+data/quarantine/*
+data/processed/*
+database/*
+artifacts/*
+reports/*
+logs/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/quarantine/.gitkeep
+!data/processed/.gitkeep
+!database/.gitkeep
+!artifacts/.gitkeep
+!reports/.gitkeep
+!reports/final_report.md
+!logs/.gitkeep
+
+# Airflow lokal
+airflow.db
+airflow-webserver.pid
+standalone_admin_password.txt
